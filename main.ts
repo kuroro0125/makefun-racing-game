@@ -12,7 +12,7 @@
 // writes from the handed-in game/ and screenshots/ — so the dossier is
 // always built from the COPIED output, never from the repo tree.
 
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +70,26 @@ function main(): void {
 
   cpSync(gameDir, join(OUT_DIR, 'game'), { recursive: true });
   cpSync(shotsDir, join(OUT_DIR, 'screenshots'), { recursive: true });
+
+  // The copied files keep the repo's read-only modes (0444/0555 in the
+  // grader's /bot). Make the output copies plainly readable (0644/0755):
+  // the grader reads them as another user, and a later run must be able
+  // to clear them again.
+  const makeWritable = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        chmodSync(p, 0o755);
+        makeWritable(p);
+      } else if (entry.isFile()) {
+        chmodSync(p, 0o644);
+      }
+    }
+  };
+  chmodSync(join(OUT_DIR, 'game'), 0o755);
+  chmodSync(join(OUT_DIR, 'screenshots'), 0o755);
+  makeWritable(join(OUT_DIR, 'game'));
+  makeWritable(join(OUT_DIR, 'screenshots'));
 
   const game = countTree(join(OUT_DIR, 'game'));
   const shots = countTree(join(OUT_DIR, 'screenshots'));

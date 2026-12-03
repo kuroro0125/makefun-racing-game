@@ -98,6 +98,9 @@ function main(): void {
 
   const dossier = buildDossier(OUT_DIR, CAPS);
   writeFileSync(join(OUT_DIR, 'dossier.json'), dossier);
+  // The grader reads the output as another user: pin the dossier's mode
+  // explicitly instead of trusting the process umask.
+  chmodSync(join(OUT_DIR, 'dossier.json'), 0o644);
   console.log(`wrote dossier.json: ${dossier.length} bytes -> ${OUT_DIR}`);
 
   // Verify the hand-in before reporting success:

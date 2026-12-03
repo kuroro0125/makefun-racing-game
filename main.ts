@@ -57,9 +57,16 @@ function main(): void {
   if (outRel) throw new Error(`refusing to use output dir inside the repo: ${OUT_DIR}`);
 
   // Start from a clean output directory so stale files from an earlier
-  // build can never leak into the hand-in.
-  if (existsSync(OUT_DIR)) rmSync(OUT_DIR, { recursive: true, force: true });
-  mkdirSync(OUT_DIR, { recursive: true });
+  // build can never leak into the hand-in. Clear only the entries inside
+  // it, never the directory itself: the grader mounts the output
+  // directory (root-owned), so removing it throws EPERM and fails the run.
+  if (existsSync(OUT_DIR)) {
+    for (const entry of readdirSync(OUT_DIR)) {
+      rmSync(join(OUT_DIR, entry), { recursive: true, force: true });
+    }
+  } else {
+    mkdirSync(OUT_DIR, { recursive: true });
+  }
 
   cpSync(gameDir, join(OUT_DIR, 'game'), { recursive: true });
   cpSync(shotsDir, join(OUT_DIR, 'screenshots'), { recursive: true });
